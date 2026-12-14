@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Astron Sim - Touch Panel</title>
+<style>
+  :root {
+    --bg: #05070d; --panel: #0d1220; --line: #1f2a44; --text: #e8eefc; --dim: #7f8bab;
+    --accent: #ffcc4d; --go: #2bd17e; --land: #4db5ff; --off: #2a3350;
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; touch-action: none; }
+  body { display: grid; grid-template-rows: auto 1fr; gap: 2vh; padding: 3vh 3vw; }
+
+  header { display: flex; align-items: center; gap: 2vw; }
+  .brand { font-weight: 700; letter-spacing: .25em; font-size: 2.2vh; color: var(--dim); white-space: nowrap; }
+  .steps { display: flex; gap: 1vw; flex: 1; }
+  .step { flex: 1; border: 2px solid var(--line); border-radius: 1.2vh; padding: 1.2vh 1.2vw;
+    background: var(--panel); color: var(--dim); transition: all .3s; }
+  .step b { display: block; font-size: 1.6vh; letter-spacing: .2em; }
+  .step span { font-size: 2.4vh; font-weight: 600; }
+  .step.done { color: #5c6886; }
+  .step.now { border-color: var(--accent); color: var(--text); box-shadow: 0 0 2.5vh rgba(255,204,77,.25); }
+  .step.now b { color: var(--accent); }
+
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; min-height: 0; }
+  .card { background: var(--panel); border: 2px solid var(--line); border-radius: 2vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.5vh; padding: 3vh; min-height: 0; }
+  .label { font-size: 2vh; letter-spacing: .3em; color: var(--dim); font-weight: 700; }
+
+  /* look stick */
+  .look { display: flex; align-items: center; gap: 3vw; }
+  .stick { width: min(42vh, 28vw); aspect-ratio: 1; border-radius: 50%; position: relative;
+    background: radial-gradient(circle, #121a2e 0%, #0a0f1c 70%); border: 2px solid var(--line); touch-action: none; }
+  .stick::before, .stick::after { content: ""; position: absolute; background: var(--line); }
+  .stick::before { left: 50%; top: 8%; bottom: 8%; width: 2px; transform: translateX(-50%); }
+  .stick::after { top: 50%; left: 8%; right: 8%; height: 2px; transform: translateY(-50%); }
+  .knob { position: absolute; width: 34%; aspect-ratio: 1; border-radius: 50%; left: 33%; top: 33%;
+    background: radial-gradient(circle at 35% 35%, #ffe08a, var(--accent) 60%, #b8891c);
+    box-shadow: 0 0 3vh rgba(255,204,77,.35); z-index: 1; transition: transform .15s; }
+  .stick.active .knob { transition: none; }
+  .zoom { display: flex; flex-direction: column; gap: 2vh; }
+  .zbtn { width: min(13vh, 9vw); aspect-ratio: 1; border-radius: 1.6vh; border: 2px solid var(--line);
+    background: #121a2e; color: var(--text); font-size: 5vh; font-weight: 300; display: grid; place-items: center; touch-action: none; }
+  .zbtn.active { background: var(--accent); color: #1a1405; border-color: var(--accent); }
+  .zcap { text-align: center; font-size: 1.5vh; color: var(--dim); letter-spacing: .15em; }
+
+  /* action */
+  .action { width: 100%; flex: 1; max-height: 46vh; border-radius: 2.4vh; border: none; color: #04110a;
+    font-size: 4.6vh; font-weight: 800; letter-spacing: .08em; background: var(--go);
+    box-shadow: 0 0 5vh rgba(43,209,126,.35); touch-action: none; transition: transform .1s, background .3s, box-shadow .3s; }
+  .action.land { background: var(--land); box-shadow: 0 0 5vh rgba(77,181,255,.35); color: #04101a; }
+  .action:active { transform: scale(.97); }
+  .action:disabled { background: var(--off); color: var(--dim); box-shadow: none; }
+  .hint { font-size: 2.4vh; color: var(--dim); text-align: center; min-height: 6vh; line-height: 1.35; }
+
+  .offline { position: fixed; inset: 0; background: rgba(5,7,13,.92); display: grid; place-items: center;
+    font-size: 3vh; color: var(--dim); text-align: center; line-height: 1.6; }
+</style>
+</head>
+<body oncontextmenu="return false">
+<header>
+  <div class="brand">ASTRON SIM</div>
+  <div class="steps">
+    <div class="step" id="s1"><b>ASTRON SIM - MISSION 1</b><span>Earth orbit</span></div>
+    <div class="step" id="s2"><b>ASTRON SIM - MISSION 2</b><span>Fly to the Moon</span></div>
+    <div class="step" id="s3"><b>ASTRON SIM - MISSION 3</b><span>Land on the Moon</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="label">LOOK AROUND</div>
+    <div class="look">
+      <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
+      <div class="zoom">
+        <div class="zbtn" id="zin">+</div>
+        <div class="zcap">ZOOM</div>
+        <div class="zbtn" id="zout">&minus;</div>
+      </div>
+    </div>
+    <div class="hint">Drag the yellow ball to turn the camera</div>
+  </section>
+
+  <section class="card">
+    <div class="label" id="actlabel">NEXT STEP</div>
+    <button class="action" id="action" disabled>&hellip;</button>
+    <div class="hint" id="hint"></div>
+  </section>
+</main>
+
+<div class="offline" id="offline" hidden>Starting the simulator&hellip;<br><small>Please wait</small></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const api = path => fetch(path, {cache: 'no-store'}).then(r => r.json());
+
+// ---------- mission display + action button ----------
+const MISSIONS = {
+  1: {action: 'GO',   text: 'FLY TO THE MOON', cls: '',     hint: 'You are 410 km above Hong Kong, next to the ISS.<br>Ready? Tap to fly to the Moon.'},
+  2: {action: 'LAND', text: 'LAND ON THE MOON', cls: 'land', hint: 'On the way to the Moon.<br>Tap to start the landing.'},
+  3: {action: null,   text: 'LANDING…',         cls: 'land', hint: 'The autopilot is landing the ship.<br>Enjoy the view!'},
+};
+let mission = 0, busyUntil = 0;
+
+function showMission(m) {
+  if (m === mission) return;
+  mission = m;
+  [1, 2, 3].forEach(i => $('s' + i).className = 'step' + (i < m ? ' done' : i === m ? ' now' : ''));
+  const M = MISSIONS[m];
+  const b = $('action');
+  if (!M) { b.disabled = true; b.textContent = '…'; $('hint').textContent = ''; return; }
+  b.textContent = M.text;
+  b.className = 'action ' + M.cls;
+  b.disabled = !M.action;
+  $('hint').innerHTML = M.hint;
+}
+
+$('action').addEventListener('click', () => {
+  const M = MISSIONS[mission];
+  if (!M || !M.action || Date.now() < busyUntil) return;
+  busyUntil = Date.now() + 2000;          // ignore double taps
+  $('action').disabled = true;
+  api('/api/cmd?src=panel&a=' + M.action).catch(() => {});
+  setTimeout(() => { if (MISSIONS[mission] && MISSIONS[mission].action) $('action').disabled = false; }, 2000);
+});
+
+async function poll() {
+  try {
+    const s = await api('/api/status');
+    const live = s.status && s.status_age !== null && s.status_age < 3;
+    $('offline').hidden = live;
+    if (live) showMission(Math.round(s.status.mission));
+  } catch (e) {
+    $('offline').hidden = false;
+  }
+}
+setInterval(poll, 300); poll();
+
+// ---------- camera: stick + zoom ----------
+const cam = {x: 0, y: 0, z: 0};
+let lastSent = '';
+function sendCam(force) {
+  const key = cam.x.toFixed(2) + ',' + cam.y.toFixed(2) + ',' + cam.z;
+  if (!force && key === lastSent) return;
+  lastSent = key;
+  fetch(`/api/cam?x=${cam.x.toFixed(2)}&y=${cam.y.toFixed(2)}&z=${cam.z}`, {cache: 'no-store'}).catch(() => {});
+}
+// keep-alive while moving (the server stops the camera if updates stop)
+setInterval(() => { if (cam.x || cam.y || cam.z) sendCam(true); }, 200);
+
+const stick = $('stick'), knob = $('knob');
+let stickId = null;
+function moveStick(e) {
+  const r = stick.getBoundingClientRect();
+  const R = r.width / 2;
+  let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
+  const d = Math.hypot(dx, dy), max = R * 0.62;
+  if (d > max) { dx *= max / d; dy *= max / d; }
+  knob.style.transform = `translate(${dx}px, ${dy}px)`;
+  const dead = 0.12;
+  const nx = dx / max, ny = -dy / max;               // up = positive
+  cam.x = Math.abs(nx) < dead ? 0 : nx;
+  cam.y = Math.abs(ny) < dead ? 0 : ny;
+  sendCam();
+}
+stick.addEventListener('pointerdown', e => {
+  stickId = e.pointerId; stick.setPointerCapture(e.pointerId); stick.classList.add('active'); moveStick(e);
+});
+stick.addEventListener('pointermove', e => { if (e.pointerId === stickId) moveStick(e); });
+function releaseStick(e) {
+  if (e.pointerId !== stickId) return;
+  stickId = null; stick.classList.remove('active');
+  knob.style.transform = ''; cam.x = 0; cam.y = 0; sendCam(true);
+}
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stick.addEventListener(t, releaseStick));
+
+function holdButton(el, value) {
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); el.classList.add('active'); cam.z = value; sendCam(true); });
+  const up = () => { if (!el.classList.contains('active')) return; el.classList.remove('active'); cam.z = 0; sendCam(true); };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => el.addEventListener(t, up));
+}
+holdButton($('zin'), -1);    // closer
+holdButton($('zout'), 1);    // farther
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+{
+  "axes": {
+    "L_X": {
+      "enabled": true,
+      "invert": false,
+      "center": 516,
+      "deadzone": 40,
+      "span": 400
+    },
+    "L_Y": {
+      "enabled": true,
+      "invert": false,
+      "center": 517,
+      "deadzone": 40,
+      "span": 400
+    },
+    "L_TW": {
+      "enabled": true,
+      "invert": false,
+      "center": 520,
+      "deadzone": 40,
+      "span": 400
+    },
+    "R_X": {
+      "enabled": true,
+      "invert": false,
+      "center": 558,
+      "deadzone": 40,
+      "span": 400
+    },
+    "R_Y": {
+      "enabled": true,
+      "invert": false,
+      "center": 508,
+      "deadzone": 40,
+      "span": 400
+    },
+    "R_TW": {
+      "enabled": true,
+      "invert": false,
+      "center": 504,
+      "deadzone": 40,
+      "span": 400
+    },
+    "THROTTLE": {
+      "enabled": true,
+      "invert": false,
+      "center": 1,
+      "deadzone": 40,
+      "span": 400
+    }
+  },
+  "camera": {
+    "x": "L_X",
+    "y": "L_TW",
+    "z": "L_Y"
+  },
+  "fly": {
+    "pitch": "R_Y",
+    "yaw": "R_TW",
+    "roll": "R_X"
+  },
+  "throttle": {
+    "min": 30,
+    "max": 1000
+  }
+}

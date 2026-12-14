@@ -1,0 +1,53 @@
+BEGIN_DESC
+Astron Space Lab visitor demo, mission 1 (Earth, ISS, Moon).
+
+A Delta-glider in a 410 km orbit over Guangxi, Southern China (22 N, 107 E),
+flying east towards Hong Kong (865 km ahead, 32 deg below the horizon).
+The ISS floats 250 m ahead. The half-lit Moon is 9 degrees up, 26 degrees
+left of the flight path.
+
+15 Mar 2027, 04:30 UTC (12:30 Hong Kong).
+The Lua script Script\Astron\AstronDemo.lua re-places both vessels
+exactly on load and handles the GO / LAND / RESET buttons.
+
+AROT (attitude) must come from this file: in Orbiter 2024 a script cannot
+change a vessel's attitude or spin (reset every frame). RPOS/RVEL/AROT from
+the script's ASTRON_DUMP state dump + tools\calc_arot.lua (nose along
+velocity, roof away from Earth). Recompute them whenever MJD0/LAT/LNG change.
+END_DESC
+
+BEGIN_ENVIRONMENT
+  System Sol
+  Date MJD 61479.18745
+  Script Astron/AstronDemo
+END_ENVIRONMENT
+
+BEGIN_FOCUS
+  Ship Astron-DG
+END_FOCUS
+
+BEGIN_CAMERA
+  TARGET Astron-DG
+  MODE Extern
+  POS 4.00 0.00 -10.00
+  TRACKMODE TargetRelative
+  FOV 56.00
+END_CAMERA
+
+BEGIN_SHIPS
+Astron-DG:DeltaGlider
+  STATUS Orbiting Earth
+  RPOS 6114520.05 2908989.60 -364113.22
+  RVEL 1818.492 -2967.067 6831.652
+  AROT -23.4761 -13.7200 68.1554
+  PRPLEVEL 0:1.000000 1:1.000000
+  NAVFREQ 0 0 0 0
+  XPDR 0
+END
+ISS:ProjectAlpha_ISS
+  STATUS Orbiting Earth
+  RPOS 6114597.38 2908901.43 -363891.53
+  RVEL 1818.235 -2967.184 6831.657
+  AROT -23.4769 -13.7180 68.1556
+END
+END_SHIPS

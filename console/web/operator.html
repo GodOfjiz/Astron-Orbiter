@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astron Sim - Operator</title>
+<style>
+  [hidden] { display: none !important; }
+  :root { --bg: #0b0e15; --panel: #131927; --line: #232c42; --text: #e6ebf7; --dim: #8a95b2;
+    --ok: #2bd17e; --warn: #ffb547; --bad: #ff5d5d; --accent: #ffcc4d; --blue: #4db5ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; padding: 16px; }
+  h1 { font-size: 16px; letter-spacing: .25em; color: var(--dim); margin: 0 0 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pill { font-size: 12px; letter-spacing: .05em; padding: 3px 10px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); color: var(--dim); }
+  .pill.ok { color: var(--ok); border-color: rgba(43,209,126,.4); }
+  .pill.bad { color: var(--bad); border-color: rgba(255,93,93,.4); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 12px; letter-spacing: .2em; color: var(--dim); font-weight: 700; }
+  .mission { font-size: 44px; font-weight: 800; line-height: 1; }
+  .mission small { display: block; font-size: 14px; font-weight: 500; color: var(--dim); margin-top: 6px; }
+  .btns { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  button { flex: 1; min-width: 90px; padding: 14px 10px; border-radius: 8px; border: 1px solid var(--line); background: #1b2336;
+    color: var(--text); font-weight: 700; font-size: 14px; letter-spacing: .08em; cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  button.go { border-color: rgba(43,209,126,.5); color: var(--ok); }
+  button.land { border-color: rgba(77,181,255,.5); color: var(--blue); }
+  button.reset { border-color: rgba(255,93,93,.5); color: var(--bad); }
+  button.reset.armed { background: var(--bad); color: #1a0505; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td { padding: 5px 0; border-bottom: 1px solid var(--line); }
+  td:last-child { text-align: right; font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 6px; }
+  ul { list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums; }
+  li { padding: 4px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; }
+  li:last-child { border-bottom: none; }
+  .muted { color: var(--dim); }
+  .card.wide { grid-column: 1 / -1; }
+  .thr { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
+  .thr input { vertical-align: middle; width: 140px; }
+  #engstate.on { color: var(--ok); }
+  .lcdrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .lcd { font-family: Consolas, monospace; font-size: 15px; letter-spacing: .08em; background: #1d3a7a; color: #d8e8ff;
+    padding: 6px 10px; border-radius: 4px; border: 3px solid #0b1a3a; white-space: pre; line-height: 1.3; }
+  .board { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 28px; max-width: 980px; }
+  .board .side { display: flex; flex-direction: column; gap: 4px; }
+  .pin { display: grid; grid-template-columns: 38px 1fr 140px; align-items: center; gap: 8px;
+    border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 12px; background: #0f1421; transition: box-shadow .2s; }
+  .pin .n { font-weight: 800; font-size: 13px; }
+  .pin .plan { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pin .st { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pin.power { background: transparent; border-style: dashed; color: var(--dim); }
+  .pin.power .n { color: var(--warn); }
+  .pin.closed { border-color: var(--accent); background: rgba(255,204,77,.12); }
+  .pin.closed .st { color: var(--accent); font-weight: 700; }
+  .pin.used .st { color: var(--ok); }
+  .pin.flash { box-shadow: 0 0 0 2px var(--ok); }
+  .mini { position: relative; display: inline-block; width: 60px; height: 6px; background: #0b0e15;
+    border: 1px solid var(--line); border-radius: 3px; vertical-align: middle; margin-left: 6px; }
+  .mini b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ok); border-radius: 3px; }
+  .swgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+  .sw { border: 1px solid var(--line); border-radius: 6px; padding: 6px 4px; text-align: center; font-size: 12px;
+    font-weight: 700; letter-spacing: .04em; color: var(--dim); background: #0f1421; transition: all .15s; }
+  .sw.on { background: rgba(255,204,77,.18); border-color: var(--accent); color: var(--accent); }
+  .sw.flash { box-shadow: 0 0 0 2px var(--ok); }
+  .axes td { padding: 4px 6px 4px 0; }
+  .axes td:last-child { text-align: left; font-weight: 400; }
+  .bar { position: relative; height: 10px; background: #0f1421; border: 1px solid var(--line); border-radius: 5px; min-width: 120px; }
+  .bar i { position: absolute; top: -1px; bottom: -1px; width: 3px; background: var(--dim); border-radius: 2px; }
+  .bar b { position: absolute; top: 1px; bottom: 1px; background: var(--ok); border-radius: 3px; }
+  .bar u { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--accent); }
+  button.small { flex: none; min-width: 0; padding: 3px 10px; font-size: 11px; margin-left: 10px; vertical-align: middle; }
+  .axes input { width: 16px; height: 16px; vertical-align: middle; }
+  code { background: #0b0e15; padding: 1px 5px; border-radius: 4px; font-size: 12px; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>ASTRON SIM &middot; OPERATOR
+  <span class="pill" id="server">server …</span>
+  <span class="pill" id="script">simulator …</span>
+</h1>
+
+<div class="grid">
+  <section class="card">
+    <h2>MISSION</h2>
+    <div class="mission" id="mission">–<small id="mtime"></small></div>
+    <div class="btns">
+      <button class="go" data-a="GO">GO&nbsp;&rarr;&nbsp;2</button>
+      <button class="land" data-a="LAND">LAND&nbsp;&rarr;&nbsp;3</button>
+      <button class="reset" id="reset">RESET</button>
+    </div>
+    <div class="btns" style="margin-top:8px">
+      <button data-a="CAMHOME" title="Camera back to its start position">CAMERA HOME</button>
+      <button data-a="VIEW" title="Outside view / cockpit">VIEW</button>
+      <button data-a="ENGINE" title="Mission 1: the engine follows the THROTTLE; after RESET it waits until the throttle is pulled to zero. This button unlocks it at once.">UNLOCK THROTTLE</button>
+    </div>
+    <div class="thr">
+      <span>Engine <b id="engstate">–</b></span>
+      <label title="Test until the THROTTLE slider is wired">Test throttle
+        <input type="range" id="thr" min="0" max="100" value="0"> <b id="thrval">console</b></label>
+      <button class="small" id="throff" title="Use the console THROTTLE slider again">USE CONSOLE</button>
+    </div>
+    <p class="muted" style="margin:12px 0 0">RESET: click twice within 3 s. It puts the ship back over Hong Kong for the next visitor.</p>
+  </section>
+
+  <section class="card">
+    <h2>CHECKS</h2>
+    <table id="checks"></table>
+  </section>
+
+  <section class="card">
+    <h2>SIMULATOR VALUES</h2>
+    <table id="values"></table>
+  </section>
+
+  <section class="card">
+    <h2>RECENT COMMANDS</h2>
+    <ul id="cmds"><li class="muted">none yet</li></ul>
+    <h2 style="margin-top:16px">TOUCH CAMERA</h2>
+    <div id="cam" class="muted">idle</div>
+  </section>
+
+  <section class="card wide">
+    <h2>TEENSY PINS (wiring debug) <span class="pill" id="pinpill">…</span></h2>
+    <p class="muted" id="pinhint" style="margin:0 0 10px"></p>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section class="card wide">
+    <h2>PHYSICAL CONSOLE <span class="pill" id="conpill">…</span></h2>
+    <div class="lcdrow"><span class="muted">LCD1602:</span> <span id="lcdstate">–</span>
+      <div class="lcd" id="lcdtext"><div>&nbsp;</div><div>&nbsp;</div></div></div>
+    <div class="swgrid" id="switches"></div>
+    <h2 style="margin-top:16px">STICKS AND SLIDER
+      <button class="small" id="recenter" title="Calibration: hands off the sticks, then click">CALIBRATE CENTRE</button></h2>
+    <p class="muted" style="margin:0 0 6px">CALIBRATE CENTRE tells the system where each stick rests (hands off first). To put the <b>camera view</b> back, use CAMERA HOME above (or the left stick's push-button).</p>
+    <table class="axes" id="axes"></table>
+    <p class="muted" style="margin:8px 0 0">An axis only moves the camera when <b>Enable</b> is ticked. Tick it after that pot is wired; tick <b>Invert</b> if it works backwards.</p>
+    <h2 style="margin-top:16px">CONSOLE LOG</h2>
+    <ul id="conlog"><li class="muted">nothing yet</li></ul>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 1) => (v === undefined || v === null) ? '–' : Number(v).toFixed(d);
+const NAMES = {1: 'Earth orbit', 2: 'Fly to the Moon', 3: 'Land on the Moon'};
+
+function setPill(el, ok, text) { el.className = 'pill ' + (ok ? 'ok' : 'bad'); el.textContent = text; }
+function row(label, value, cls = '') { return `<tr><td>${label}</td><td class="${cls}">${value}</td></tr>`; }
+function check(label, ok, value) {
+  return row(`<span class="dot ${ok ? 'ok' : 'bad'}"></span>${label}`, value, ok ? 'ok' : 'bad');
+}
+
+document.querySelectorAll('button[data-a]').forEach(b =>
+  b.addEventListener('click', () => fetch('/api/cmd?src=operator&a=' + b.dataset.a, {cache: 'no-store'})));
+
+let resetArmed = 0;
+$('reset').addEventListener('click', () => {
+  const b = $('reset');
+  if (Date.now() < resetArmed) {
+    resetArmed = 0; b.classList.remove('armed'); b.textContent = 'RESET';
+    fetch('/api/cmd?src=operator&a=RESET', {cache: 'no-store'});
+  } else {
+    resetArmed = Date.now() + 3000; b.classList.add('armed'); b.textContent = 'CLICK AGAIN';
+    setTimeout(() => { if (Date.now() >= resetArmed) { b.classList.remove('armed'); b.textContent = 'RESET'; } }, 3100);
+  }
+});
+
+async function poll() {
+  let s;
+  try {
+    s = await (await fetch('/api/status', {cache: 'no-store'})).json();
+    setPill($('server'), true, 'server OK');
+  } catch (e) {
+    setPill($('server'), false, 'server not running');
+    setPill($('script'), false, 'simulator unknown');
+    return;
+  }
+  const st = s.status;
+  const live = st && s.status_age !== null && s.status_age < 3;
+  setPill($('script'), live, live ? 'simulator running' : (st ? `simulator silent ${fmt(s.status_age, 0)} s` : 'simulator not started'));
+
+  if (st) {
+    const m = Math.round(st.mission);
+    $('mission').innerHTML = `${m || '–'}<small>${NAMES[m] || ''} &middot; ${fmt(st.t_mission, 0)} s</small>`;
+    const m1 = m === 1;
+    $('checks').innerHTML =
+      check('Ship upright (roof up)', st.roofup > 0.98, fmt(st.roofup, 2)) +
+      check('Nose along flight path', st.nosevel > 0.98, fmt(st.nosevel, 2)) +
+      check('ISS close by', !m1 || (st.iss > 100 && st.iss < 1000), fmt(st.iss, 0) + ' m') +
+      check('Daylight (Sun up)', !m1 || st.sun > 10, fmt(st.sun, 0) + '°') +
+      check('Moon above horizon', !m1 || st.moon > 0, fmt(st.moon, 0) + '°');
+    $('values').innerHTML =
+      row('Latitude', fmt(st.lat, 2) + '°') + row('Longitude', fmt(st.lng, 2) + '°') +
+      row('Sun elevation', fmt(st.sun, 1) + '°') + row('Moon elevation', fmt(st.moon, 1) + '°') +
+      row('Sim date (MJD)', fmt(st.mjd, 4)) +
+      row('Camera phi / tht / dist', `${fmt(st.cam_phi, 2)} / ${fmt(st.cam_tht, 2)} / ${fmt(st.cam_dist, 1)}`);
+  }
+  $('cmds').innerHTML = s.cmds.length
+    ? s.cmds.slice().reverse().map(c => `<li><span>${c.action} <span class="muted">from ${c.src}</span></span><span class="muted">${fmt(c.ago, 0)} s ago</span></li>`).join('')
+    : '<li class="muted">none yet</li>';
+  if (st) {
+    const on = st.engine_on > 0.5;
+    $('engstate').textContent = on ? `ON ${fmt((st.throttle || 0) * 100, 0)}%` : 'off';
+    $('engstate').className = on ? 'on' : '';
+  }
+  if (document.activeElement !== $('thr')) {
+    if (s.throttle_test === null || s.throttle_test === undefined) $('thrval').textContent = 'console';
+    else { $('thr').value = Math.round(s.throttle_test * 100); $('thrval').textContent = `${Math.round(s.throttle_test * 100)}%`; }
+  }
+  const [x, y, z] = s.cam;
+  $('cam').textContent = (x || y || z) ? `turning x ${fmt(x, 2)}, y ${fmt(y, 2)}, zoom ${fmt(z, 2)}` : 'idle';
+  showConsole(s.console);
+}
+
+// ---------------- physical console ----------------
+const LABEL = {ARM_R: 'ARMED (R)', ARM_L: 'ARMED (L)', ROT_BTN: 'ROT STICK', TRN_BTN: 'TRN STICK',
+  MODE_B0: 'MODE bit0', MODE_B1: 'MODE bit1', MODE_B2: 'MODE bit2'};
+const AXNAME = {L_X: 'Left stick X', L_Y: 'Left stick Y', L_TW: 'Left stick twist', R_X: 'Right stick X',
+  R_Y: 'Right stick Y', R_TW: 'Right stick twist', THROTTLE: 'Throttle'};
+let lastSw = {}, axesBuilt = false;
+
+function showConsole(c) {
+  showPins(c);
+  const pill = $('conpill');
+  if (!c) { pill.className = 'pill bad'; pill.textContent = 'not available'; return; }
+  pill.className = 'pill ' + (c.connected ? 'ok' : 'bad');
+  pill.textContent = c.connected ? `connected (${c.port})` : (c.error ? 'not connected: ' + c.error : 'not connected - plug in the USB cable');
+
+  // LCD preview (what the console display shows / will show)
+  $('lcdstate').textContent = !c.connected ? 'console not connected'
+    : c.lcd && c.lcd !== 'none' ? `found at ${c.lcd}` : 'not found (needs level shifter on pins 18/19)';
+  const lt = c.lcd_text || ['', ''];
+  $('lcdtext').innerHTML = lt.map(l => `<div>${(l + ' '.repeat(16)).slice(0, 16).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>`).join('');
+
+  // switches: lit = closed; a green ring flashes on each change
+  const names = Object.keys(c.switches);
+  $('switches').innerHTML = names.length ? names.map(n => {
+    const changed = lastSw[n] !== undefined && lastSw[n] !== c.switches[n];
+    return `<div class="sw ${c.switches[n] ? 'on' : ''} ${changed ? 'flash' : ''}">${LABEL[n] || n}</div>`;
+  }).join('') : '<span class="muted">waiting for the console…</span>';
+  lastSw = c.switches;
+
+  // axes
+  const used = {};
+  Object.entries(c.camera).forEach(([k, v]) => used[v] = k);
+  Object.entries(c.fly_map || {}).forEach(([k, v]) => used[v] = k);
+  const USE = {x: 'look left/right', y: 'look up/down', z: 'zoom',
+    pitch: 'FLY: nose up/down', yaw: 'FLY: turn left/right', roll: 'FLY: roll'};
+  if (!axesBuilt) {
+    $('axes').innerHTML = '<tr class="muted"><td>Axis</td><td>Raw</td><td>Position</td><td>Value</td><td>Enable</td><td>Invert</td><td>Use</td></tr>' +
+      c.axes.map(a => `<tr id="ax_${a.name}"><td>${AXNAME[a.name] || a.name}</td><td class="raw"></td>
+        <td><div class="bar"><u></u><b></b><i></i></div></td><td class="val"></td>
+        <td><input type="checkbox" data-axis="${a.name}" data-key="enabled"></td>
+        <td><input type="checkbox" data-axis="${a.name}" data-key="invert"></td>
+        <td class="muted">${used[a.name] ? USE[used[a.name]] : ''}</td></tr>`).join('');
+    document.querySelectorAll('.axes input').forEach(cb => cb.addEventListener('change', () =>
+      fetch(`/api/console?axis=${cb.dataset.axis}&${cb.dataset.key}=${cb.checked ? 1 : 0}`, {cache: 'no-store'})));
+    axesBuilt = true;
+  }
+  c.axes.forEach(a => {
+    const row = $('ax_' + a.name);
+    if (!row) return;
+    row.querySelector('.raw').textContent = a.raw ?? '–';
+    const pos = a.raw == null ? 50 : a.raw / 1023 * 100;
+    row.querySelector('i').style.left = `calc(${pos}% - 1px)`;
+    row.querySelector('u').style.left = `${a.center / 1023 * 100}%`;
+    const b = row.querySelector('b'), v = a.value;
+    b.style.left = v < 0 ? `${50 + v * 50}%` : '50%';
+    b.style.width = `${Math.abs(v) * 50}%`;
+    row.querySelector('.val').textContent = a.enabled ? fmt(v, 2) : 'off';
+    row.querySelectorAll('input').forEach(cb => { if (document.activeElement !== cb) cb.checked = !!a[cb.dataset.key]; });
+  });
+
+  $('conlog').innerHTML = c.events.length
+    ? c.events.map(e => `<li><span>${e.text}</span><span class="muted">${fmt(e.ago, 0)} s ago</span></li>`).join('')
+    : '<li class="muted">nothing yet</li>';
+}
+
+// ---------------- Teensy pin view (pin finder firmware) ----------------
+const LEFT  = ['GND', 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, '3.3V', 24, 25, 26, 27, 28, 29, 30, 31, 32];
+const RIGHT = ['VIN', 'GND', '3.3V', 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 'GND', 41, 40, 39, 38, 37, 36, 35, 34, 33];
+// = the team's wiring diagram (firmware/WIRING.md)
+const PLAN = {0: 'ARMED (R)', 1: 'STAGE', 2: 'ARMED (L)', 3: 'ABORT', 4: 'VIEW', 5: 'RCS (later)', 6: 'SAS (later)',
+  7: 'BRAKES (later)', 8: 'SOLAR (later)', 9: 'CHUTES (later)', 10: 'LED bars (595)', 11: 'LED bars (595)', 12: 'LED bars (595)', 13: 'LED bars + board LED',
+  14: 'RIGHT stick X (roll)', 15: 'LEFT stick X (look)', 16: 'LEFT stick Y (zoom)', 17: 'RIGHT stick Y (pitch)', 18: 'LCD (I2C)', 19: 'LCD (I2C)',
+  20: 'RIGHT stick twist (yaw)', 21: 'LEFT stick twist (look up/dn)', 22: 'THROTTLE', 23: 'MODE bit2 (later)',
+  24: 'LADDER (later)', 25: 'LIGHTS (later)', 26: 'GEARS', 27: 'X toggle (later)', 28: 'Y toggle (later)', 29: 'Z toggle (later)',
+  30: 'ROT stick btn (later)', 31: 'TRN stick btn (later)', 32: 'A1', 33: 'A2', 34: 'A3', 35: 'A4', 36: 'A5', 37: 'A6', 38: 'A7', 39: 'A8',
+  40: 'MODE bit0 (later)', 41: 'MODE bit1 (later)'};
+
+function pinCell(p, pins) {
+  if (typeof p === 'string') {
+    const warn = p === 'VIN' ? '5 V from USB: never to a pin' : p === '3.3V' ? 'pots / power only' : 'buttons + pots';
+    return `<div class="pin power"><span class="n">${p}</span><span class="plan">${warn}</span><span class="st"></span></div>`;
+  }
+  const d = pins[p];
+  let cls = 'pin', st = '–';
+  if (p === 13) {   // on-board LED pulls it low: never a button
+    return `<div class="pin"><span class="n">13</span><span class="plan">board LED / LED bars</span><span class="st">ignored</span></div>`;
+  }
+  if (d) {
+    if (d.analog) {
+      const free = d.v >= 1015 && d.hi - d.lo < 30;
+      st = free ? 'free (1023)' : `${d.v}<span class="mini"><b style="width:${d.v / 1023 * 100}%"></b></span>`;
+      if (!free) cls += ' used';
+      if (d.v < 40 && d.hi - d.lo > 900) cls += ' closed';
+    } else {
+      st = d.v ? 'CLOSED' : 'open';
+      if (d.v) cls += ' closed';
+    }
+    if (d.ago !== null && d.ago < 1.5) cls += ' flash';
+  }
+  return `<div class="${cls}" title="seen ${d ? d.lo + '..' + d.hi : ''}"><span class="n">${p}</span>` +
+    `<span class="plan">plan: ${PLAN[p] || '-'}</span><span class="st">${st}</span></div>`;
+}
+
+function showPins(c) {
+  const pill = $('pinpill'), hint = $('pinhint');
+  if (!c || !c.connected) {
+    pill.className = 'pill bad'; pill.textContent = c && c.port ? `${c.port} not connected` : 'Teensy not connected';
+    hint.textContent = 'Plug in the Teensy USB cable.'; $('board').innerHTML = ''; return;
+  }
+  pill.className = 'pill ' + (c.mode === 'pinfinder' ? 'ok' : '');
+  pill.textContent = `${c.port} · ` + (c.mode === 'pinfinder' ? 'PIN FINDER firmware' : c.mode === 'console' ? 'console firmware' : 'unknown firmware');
+  if (c.mode !== 'pinfinder') {
+    hint.innerHTML = 'Every pin is only visible with the <b>pin finder</b> firmware loaded (firmware\\pin_finder). The console firmware shows the named switches below.';
+    $('board').innerHTML = ''; return;
+  }
+  hint.innerHTML = 'Press a button: its pin turns <b style="color:var(--accent)">CLOSED</b> and flashes green. Analog pins show 0-1023; ' +
+    '"free" = nothing connected. A button must go from a numbered pin to <b>GND</b>, never to 3.3 V / VIN. ' +
+    '<b>While the pin finder runs, the panel does not control the simulator.</b>';
+  $('board').innerHTML = `<div class="side">${LEFT.map(p => pinCell(p, c.pins)).join('')}</div>` +
+    `<div class="side">${RIGHT.map(p => pinCell(p, c.pins)).join('')}</div>`;
+}
+
+$('thr').addEventListener('input', () => {
+  $('thrval').textContent = `${$('thr').value}%`;
+  fetch(`/api/throttle?t=${$('thr').value / 100}`, {cache: 'no-store'});
+});
+$('throff').addEventListener('click', () => fetch('/api/throttle?t=off', {cache: 'no-store'}));
+
+$('recenter').addEventListener('click', () => fetch('/api/console?recenter=1', {cache: 'no-store'}));
+setInterval(poll, 250); poll();
+</script>
+</body>
+</html>

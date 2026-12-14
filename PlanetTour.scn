@@ -1,0 +1,30 @@
+BEGIN_DESC
+Delta-glider in geostationary orbit south of China, about 105 deg east. Midday over China, Earth fully lit.
+END_DESC
+
+BEGIN_ENVIRONMENT
+  System Sol
+  Date MJD 61484.2083
+END_ENVIRONMENT
+
+BEGIN_FOCUS
+  Ship China-DG
+END_FOCUS
+
+BEGIN_CAMERA
+  TARGET China-DG
+  MODE Cockpit
+  FOV 40.00
+END_CAMERA
+
+BEGIN_SHIPS
+China-DG:DeltaGlider
+  STATUS Orbiting Earth
+  RPOS 42164000.00 0.00 0.00
+  RVEL 0.000 -1223.040 2820.940
+  AROT 0.00 90.00 0.00
+  PRPLEVEL 0:1.000 1:1.000
+  NAVFREQ 0 0 0 0
+  XPDR 0
+END
+END_SHIPS

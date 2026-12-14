@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTRON Sim - Mission Control</title>
+<style>
+  [hidden] { display: none !important; }
+  :root { --bg: #04060c; --panel: #0b1120; --line: #1c2740; --text: #e9eefb; --dim: #7d89a8;
+    --accent: #ffcc4d; --cyan: #7fe3ff; --green: #2bd17e; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); overflow: hidden; cursor: none;
+    font-family: "Segoe UI", system-ui, sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr auto; gap: 2.2vh; padding: 3vh 3vw; }
+
+  header { display: flex; align-items: center; gap: 2vw; }
+  header img { height: 9vh; width: 9vh; object-fit: contain; }
+  .brand { font-size: 3.4vh; font-weight: 800; letter-spacing: .12em; white-space: nowrap; }
+  .brand small { display: block; font-size: 1.8vh; font-weight: 600; letter-spacing: .3em; color: var(--dim); }
+  .steps { display: flex; gap: .8vw; margin-left: auto; }
+  .step { font-size: 1.8vh; font-weight: 700; letter-spacing: .12em; padding: .9vh 1.2vw; border-radius: 99px;
+    border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
+  .step.now { color: #1b1404; background: var(--accent); border-color: var(--accent); }
+  .step.done { color: var(--green); border-color: rgba(43,209,126,.4); }
+
+  main { display: grid; grid-template-columns: 1.05fr 1fr; gap: 2.5vw; min-height: 0; }
+  .tele { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 1.6vh; min-height: 0; }
+  .t { background: var(--panel); border: 1px solid var(--line); border-radius: 1.6vh; padding: 1.6vh 1.4vw;
+    display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  .t b { font-size: 1.7vh; letter-spacing: .22em; color: var(--dim); font-weight: 700; }
+  .t span { font-size: 5.2vh; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
+  .t span em { font-style: normal; font-size: 2.4vh; font-weight: 600; color: var(--dim); margin-left: .4vw; }
+  .t i { font-style: normal; font-size: 1.7vh; color: var(--cyan); }
+
+  .learn { position: relative; background: linear-gradient(160deg, #0f1a33, #0a1122); border: 1px solid var(--line);
+    border-radius: 2vh; padding: 3vh 2.4vw; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .learn .kicker { font-size: 1.7vh; letter-spacing: .3em; color: var(--dim); font-weight: 700; }
+  .learn .tag { display: inline-block; margin: 1.6vh 0 2vh; font-size: 1.7vh; font-weight: 800; letter-spacing: .14em;
+    color: #04121a; background: var(--cyan); padding: .6vh 1vw; border-radius: 99px; }
+  .learn h2 { font-size: 4vh; line-height: 1.2; font-weight: 800; }
+  .learn p { margin-top: 1.8vh; font-size: 2.6vh; line-height: 1.45; color: #c9d3ea; }
+  .learn .dots { margin-top: auto; display: flex; gap: .6vw; padding-top: 1.5vh; }
+  .learn .dots i { width: 1.1vh; height: 1.1vh; border-radius: 50%; background: var(--line); }
+  .learn .dots i.on { background: var(--cyan); }
+  .fade { animation: fade .6s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(1vh); } to { opacity: 1; transform: none; } }
+
+  footer { display: flex; align-items: center; gap: 1.5vw; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 1.6vh; padding: 1.6vh 1.6vw; }
+  footer b { font-size: 1.7vh; letter-spacing: .25em; color: var(--accent); white-space: nowrap; }
+  footer span { font-size: 2.8vh; font-weight: 700; }
+  footer .sponsor { margin-left: auto; height: 6.5vh; width: auto; border-radius: .8vh; }
+  header img { border-radius: 50%; }
+
+  .offline { position: fixed; inset: 0; background: var(--bg); display: grid; place-items: center; text-align: center; }
+  .offline div { font-size: 5vh; font-weight: 800; letter-spacing: .12em; color: var(--accent); }
+  .offline p { font-size: 2.4vh; color: var(--dim); margin-top: 1vh; }
+  .offline .olog { display: block; height: 36vh; width: 36vh; margin: 0 auto 3vh; border-radius: 50%; }
+  .offline .opins { display: block; height: 11vh; margin: 6vh auto 0; border-radius: 1vh; }
+</style>
+</head>
+<body>
+<header>
+  <img id="logo" src="/brand/astron_logo.png" alt="" onerror="this.hidden = true">
+  <div class="brand">ASTRON Sim<small>MISSION CONTROL</small></div>
+  <div class="steps">
+    <div class="step" id="s1">MISSION 1 · EARTH ORBIT</div>
+    <div class="step" id="s2">MISSION 2 · TO THE MOON</div>
+    <div class="step" id="s3">MISSION 3 · LANDING</div>
+  </div>
+</header>
+
+<main>
+  <section class="tele">
+    <div class="t"><b>ALTITUDE</b><span id="alt">–</span><i id="alt2">above the ground</i></div>
+    <div class="t"><b>SPEED</b><span id="spd">–</span><i id="spd2"></i></div>
+    <div class="t" id="hkbox"><b>TO HONG KONG</b><span id="hk">–</span><i id="hk2"></i></div>
+    <div class="t"><b id="moonname">TO THE MOON</b><span id="moon">–</span><i id="moon2">light needs 1.3 s to get there</i></div>
+    <div class="t"><b id="lapname">ONE LAP OF EARTH</b><span id="lap">–</span><i id="lap2">at this height</i></div>
+    <div class="t"><b>MISSION TIME</b><span id="mt">–</span><i id="mtname"></i></div>
+  </section>
+
+  <section class="learn">
+    <div class="kicker">WHAT YOU'RE LEARNING</div>
+    <div id="card">
+      <div class="tag" id="tag"></div>
+      <h2 id="title"></h2>
+      <p id="text"></p>
+    </div>
+    <div class="dots" id="dots"></div>
+  </section>
+</main>
+
+<footer><b>NEXT</b><span id="next">–</span>
+  <img class="sponsor" src="/brand/60pins_logo.png" alt="" onerror="this.hidden = true"></footer>
+
+<div class="offline" id="offline"><div>
+  <img class="olog" src="/brand/astron_logo.png" alt="" onerror="this.hidden = true">
+  <div>ASTRON Sim</div><p>Preparing your mission…</p>
+  <img class="opins" src="/brand/60pins_logo.png" alt="" onerror="this.hidden = true">
+</div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const nf = (v, d = 0) => Number(v).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+
+// Facts per mission. {speed}, {hk}, {hks}, {moon} are filled in live.
+const FACTS = {
+  1: [
+    {tag: "NEWTON'S LAWS", title: "Why don't we fall to Earth?",
+     text: "We ARE falling! But we also fly sideways at {speed} km/h, so we keep missing the Earth. That never-ending fall is called an orbit."},
+    {tag: 'ORBITAL MECHANICS', title: 'One lap of Earth in 93 minutes',
+     text: 'At this height you circle the whole planet in about an hour and a half. Astronauts on the ISS see about 16 sunrises every day.'},
+    {tag: 'GRAVITY', title: 'Gravity is still here',
+     text: "At 410 km, gravity is still about 88% as strong as on the ground. Astronauts float because they fall together with their ship."},
+    {tag: 'SPEED', title: 'Hong Kong is {hk} km away',
+     text: 'At orbital speed you get there in about {hks} seconds. A passenger plane would need more than an hour.'},
+    {tag: 'PLANETARY MOTION', title: 'The Moon is {moon} km away',
+     text: 'Light covers that in 1.3 seconds. The Apollo astronauts needed three days, and they had to aim at where the Moon WOULD be.'},
+  ],
+  2: [
+    {tag: "NEWTON'S THIRD LAW", title: 'Push gas back, go forward',
+     text: 'The engine throws hot gas backwards very fast. The gas pushes the ship forwards just as hard. No air is needed to push against.'},
+    {tag: 'ORBITAL MECHANICS', title: 'Leaving Earth orbit',
+     text: 'To escape towards the Moon, a ship adds about 3.1 km/s to its speed in one engine burn, aimed at exactly the right moment.'},
+    {tag: 'PLANETARY MOTION', title: 'Aim where the Moon will be',
+     text: 'The Moon moves about 1 km every second around the Earth. Pilots aim ahead of it, like throwing a ball to a running friend.'},
+  ],
+  3: [
+    {tag: 'GRAVITY', title: 'The Moon pulls 1/6 as hard',
+     text: 'A 60 kg student would weigh like 10 kg on the Moon. Lower gravity also means the ship needs less engine power to hover.'},
+    {tag: 'NO AIR', title: 'No parachutes on the Moon',
+     text: 'The Moon has no air, so parachutes and wings do not work. The engine must slow the ship down all the way to the ground.'},
+    {tag: 'PRECISION', title: 'Touch down gently',
+     text: 'A good landing is slower than 2 m/s, about walking pace, with the ship upright and the legs on flat ground.'},
+  ],
+};
+const NEXT = {
+  1: 'Left stick: look around. Right stick: fly. THROTTLE: engine power. Then arm and press STAGE to fly to the Moon.',
+  2: 'Steer with the RIGHT stick: keep the Moon straight ahead.',
+  3: 'Watch the landing at Tranquility Base.',
+};
+const MNAME = {1: 'Earth orbit', 2: 'Flying to the Moon', 3: 'Landing on the Moon'};
+// NEXT line per stage of missions 2/3 (live.mstate)
+const NEXT_STAGE = {
+  1: 'Trans-lunar burn: the engine pushes the ship out of Earth orbit.',
+  2: 'Steer with the RIGHT stick: keep the Moon straight ahead.',
+  3: 'You are in lunar orbit. Press GEARS to land at Tranquility Base.',
+  4: 'Gear down. The autopilot lines up for the landing.',
+  5: 'Watch the landing: the hover engines slow you down.',
+  6: 'You are on the Moon! Look up with the LEFT stick: the Earth is in the sky.',
+};
+const FACT_SECONDS = 9;
+
+let mission = 0, factIdx = 0, factTimer = 0, live = {};
+
+function fill(s) {
+  return s.replace('{speed}', live.speed ? nf(live.speed * 3.6) : '27,600')
+          .replace('{hk}', live.hk_km ? nf(live.hk_km) : '–')
+          .replace('{hks}', live.hk_km && live.speed ? nf(live.hk_km * 1000 / live.speed) : '–')
+          .replace('{moon}', live.moon_km ? nf(live.moon_km) : '384,000');
+}
+
+function showFact() {
+  const list = FACTS[mission] || [];
+  if (!list.length) return;
+  factIdx %= list.length;
+  const f = list[factIdx];
+  $('tag').textContent = f.tag;
+  $('title').textContent = fill(f.title);
+  $('text').textContent = fill(f.text);
+  const card = $('card'); card.classList.remove('fade'); void card.offsetWidth; card.classList.add('fade');
+  $('dots').innerHTML = list.map((_, i) => `<i class="${i === factIdx ? 'on' : ''}"></i>`).join('');
+}
+
+function setMission(m) {
+  if (m === mission) return;
+  mission = m; factIdx = 0;
+  [1, 2, 3].forEach(i => $('s' + i).className = 'step' + (i < m ? ' done' : i === m ? ' now' : ''));
+  $('next').textContent = NEXT[m] || '';
+  $('mtname').textContent = MNAME[m] || '';
+  $('hkbox').hidden = m !== 1;
+  showFact();
+  clearInterval(factTimer);
+  factTimer = setInterval(() => { factIdx++; showFact(); }, FACT_SECONDS * 1000);
+}
+
+function lapMinutes(altKm) {
+  const r = (6371 + altKm) * 1000, mu = 3.986e14;
+  return 2 * Math.PI * Math.sqrt(r * r * r / mu) / 60;
+}
+
+async function poll() {
+  try {
+    const s = await (await fetch('/api/status', {cache: 'no-store'})).json();
+    const ok = s.status && s.status_age !== null && s.status_age < 3;
+    $('offline').hidden = ok;
+    if (!ok) return;
+    live = s.status;
+    setMission(Math.round(live.mission));
+    const ms = Math.round(live.mstate || 0);    // 1 burn 2 travel 3 orbit 4 align 5 descent 6 landed
+    $('next').textContent = NEXT_STAGE[ms] || NEXT[mission] || '';
+    if (mission >= 2 && ms >= 2) {
+      const ma = live.moon_alt_m || 0;
+      $('alt').innerHTML = ms >= 5 ? `${nf(Math.max(0, live.land_h || 0))}<em>m</em>` : `${nf(ma / 1000)}<em>km</em>`;
+      $('alt2').textContent = ms >= 5 ? 'above the Moon\'s surface' : 'above the Moon';
+    } else {
+      $('alt').innerHTML = `${nf(live.alt_km)}<em>km</em>`;
+      $('alt2').textContent = 'above the ground';
+    }
+    $('spd').innerHTML = `${nf(live.speed * 3.6)}<em>km/h</em>`;
+    $('spd2').textContent = live.engine_on > 0.5
+      ? `ENGINE ON ${nf((live.throttle || 0) * 100)}% · speeding up`
+      : `${nf(live.speed / 1000, 1)} km every second`;
+    $('hk').innerHTML = `${nf(live.hk_km)}<em>km</em>`;
+    $('hk2').textContent = `there in ${nf(live.hk_km * 1000 / live.speed)} s at this speed`;
+    if (mission >= 2 && ms >= 3) {            // at the Moon: how far is home?
+      $('moonname').textContent = 'HOME: EARTH';
+      $('moon').innerHTML = `${nf(live.earth_km || 0)}<em>km</em>`;
+      $('moon2').textContent = 'radio messages need 1.3 s';
+    } else if (mission >= 2 && ms === 2) {    // journey: distance to the Moon's surface
+      $('moonname').textContent = 'TO THE MOON';
+      $('moon').innerHTML = `${nf(Math.max(0, (live.moon_alt_m || 0) / 1000))}<em>km</em>`;
+      $('moon2').textContent = 'to the surface';
+    } else {
+      $('moonname').textContent = 'TO THE MOON';
+      $('moon').innerHTML = `${nf(live.moon_km)}<em>km</em>`;
+      $('moon2').textContent = 'light needs 1.3 s to get there';
+    }
+    if (mission >= 2 && ms >= 2 && live.speed_moon !== undefined) {
+      $('spd').innerHTML = `${nf(live.speed_moon * 3.6)}<em>km/h</em>`;
+      $('spd2').textContent = ms >= 6 ? 'standing on the Moon' : 'relative to the Moon';
+    }
+    if (mission >= 2 && ms >= 5) {
+      $('lapname').textContent = 'DESCENT SPEED';
+      $('lap').innerHTML = `${nf(Math.abs(live.land_vz || 0), 1)}<em>m/s</em>`;
+      $('lap2').textContent = ms >= 6 ? 'landed!' : 'slowing down for touchdown';
+    } else if (mission >= 2) {
+      $('lapname').textContent = 'JOURNEY';
+      $('lap').innerHTML = `3<em>days</em>`;
+      $('lap2').textContent = 'shown here in about 30 seconds';
+    } else {
+      $('lapname').textContent = 'ONE LAP OF EARTH';
+      $('lap').innerHTML = `${nf(lapMinutes(live.alt_km))}<em>min</em>`;
+      $('lap2').textContent = 'at this height';
+    }
+    const t = Math.max(0, Math.floor(live.t_mission));
+    $('mt').textContent = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  } catch (e) {
+    $('offline').hidden = false;
+  }
+}
+setInterval(poll, 250); poll();
+</script>
+</body>
+</html>
